@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toki Conducteur — Partager ma position</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800;900&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #FF6B35;
+    --night: #14213D;
+    --sand: #FFF4E8;
+    --green: #2ECC71;
+    --red: #d64545;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--sand);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: white;
+    border-radius: 22px;
+    padding: 32px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 24px 60px -30px rgba(20,33,61,0.3);
+    border: 1px solid rgba(20,33,61,0.1);
+  }
+  .logo-mark {
+    width: 40px; height: 40px;
+    background: var(--orange);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-family: 'Poppins',sans-serif; font-weight: 900;
+    transform: skewX(-6deg);
+    margin-bottom: 18px;
+  }
+  h1 { font-family: 'Poppins',sans-serif; font-weight: 800; color: var(--night); font-size: 1.4rem; margin-bottom: 6px; }
+  p.sub { color: rgba(27,27,27,0.6); font-size: 0.92rem; margin-bottom: 22px; line-height:1.5; }
+  label { display:block; font-size:0.85rem; font-weight:600; color:var(--night); margin-bottom:7px; }
+  input {
+    width: 100%; padding: 13px 16px; border-radius: 12px;
+    border: 1.5px solid rgba(20,33,61,0.12); background: var(--sand);
+    font-size: 0.95rem; margin-bottom: 16px;
+  }
+  input:focus { outline:none; border-color: var(--orange); background: white; }
+  button {
+    width: 100%; padding: 15px; border-radius: 100px; border: none;
+    background: var(--orange); color: white; font-weight: 700; font-size: 0.95rem;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  button.stop { background: var(--red); }
+  .status-box {
+    display:none;
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--sand);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem;
+  }
+  .status-box .dot {
+    display:inline-block; width:8px; height:8px; border-radius:50%;
+    background: var(--green); margin-right:6px;
+    box-shadow: 0 0 0 3px rgba(46,204,113,0.25);
+  }
+  .error-msg { color: var(--red); font-size: 0.85rem; margin-top: 10px; display:none; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo-mark">T</div>
+    <h1>Partage ta position</h1>
+    <p class="sub">Entre le code de la course qu'on t'a donné, puis active le partage. Ta position sera visible par le client en direct pendant toute la course.</p>
+
+    <label for="ride-code">Code de la course</label>
+    <input type="text" id="ride-code" placeholder="Ex : TK4821" autocapitalize="characters">
+
+    <button id="start-btn" onclick="startSharing()">Démarrer le partage</button>
+    <button id="stop-btn" class="stop" style="display:none;" onclick="stopSharing()">Arrêter le partage</button>
+
+    <p class="error-msg" id="error-msg"></p>
+
+    <div class="status-box" id="status-box">
+      <span class="dot"></span><span id="status-text">Position partagée en direct...</span>
+    </div>
+  </div>
+
+<script>
+  const SUPABASE_URL = 'https://ulstgnwtkrdwedmznzij.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_ympiDtoBFYbifLmAEfmMwA_5PHM82Oq';
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let watchId = null;
+  let currentRideId = null;
+  let updateCount = 0;
+
+  async function startSharing() {
+    const code = document.getElementById('ride-code').value.trim().toUpperCase();
+    const errorEl = document.getElementById('error-msg');
+    errorEl.style.display = 'none';
+
+    if (!code) {
+      errorEl.textContent = "Entre d'abord le code de la course.";
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      errorEl.textContent = "Ton navigateur ne supporte pas la géolocalisation.";
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    try {
+      const { data, error } = await supabaseClient
+        .from('rides')
+        .select('id')
+        .eq('code', code)
+        .single();
+
+      if (error || !data) {
+        errorEl.textContent = "Code de course introuvable. Vérifie le code.";
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      currentRideId = data.id;
+
+      document.getElementById('start-btn').style.display = 'none';
+      document.getElementById('stop-btn').style.display = 'block';
+      document.getElementById('status-box').style.display = 'block';
+
+      await supabaseClient.from('rides').update({ status: 'en_cours' }).eq('id', currentRideId);
+
+      watchId = navigator.geolocation.watchPosition(
+        async (pos) => {
+          updateCount++;
+          await supabaseClient
+            .from('rides')
+            .update({
+              driver_lat: pos.coords.latitude,
+              driver_lng: pos.coords.longitude,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', currentRideId);
+          document.getElementById('status-text').textContent = `Position envoyée (${updateCount} mise${updateCount > 1 ? 's' : ''} à jour)`;
+        },
+        (err) => {
+          errorEl.textContent = "Erreur GPS : " + err.message;
+          errorEl.style.display = 'block';
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+    } catch (err) {
+      errorEl.textContent = "Une erreur est survenue. Réessaie.";
+      errorEl.style.display = 'block';
+    }
+  }
+
+  async function stopSharing() {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    if (currentRideId) {
+      await supabaseClient.from('rides').update({ status: 'livree' }).eq('id', currentRideId);
+    }
+    document.getElementById('start-btn').style.display = 'block';
+    document.getElementById('stop-btn').style.display = 'none';
+    document.getElementById('status-box').style.display = 'none';
+  }
+
+  // Pré-remplit le code depuis l'URL si présent (?code=TK4821)
+  const urlParams = new URLSearchParams(window.location.search);
+  const codeFromUrl = urlParams.get('code');
+  if (codeFromUrl) {
+    document.getElementById('ride-code').value = codeFromUrl.toUpperCase();
+  }
+</script>
+</body>
+</html>

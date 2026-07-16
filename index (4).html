@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toki — Ta livraison arrive vite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --orange: #FF6B35;
+    --orange-soft: #FF8F65;
+    --night: #14213D;
+    --night-2: #1B2B4D;
+    --sand: #FFF4E8;
+    --ink: #1B1B1B;
+    --green: #2ECC71;
+    --line: rgba(20,33,61,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--sand);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .display {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .mono {
+    font-family: 'Space Mono', monospace;
+  }
+
+  a { text-decoration: none; color: inherit; }
+
+  /* ---------- NAV ---------- */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 6%;
+    background: rgba(255,244,232,0.85);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 900;
+    font-size: 1.5rem;
+    color: var(--night);
+  }
+
+  .logo-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--orange);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 900;
+    font-size: 1.1rem;
+    transform: skewX(-6deg);
+    box-shadow: 3px 3px 0 var(--night);
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 28px;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .nav-cta {
+    background: var(--night);
+    color: white !important;
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 760px) {
+    .nav-links { display: none; }
+  }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    position: relative;
+    padding: 90px 6% 40px;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 40px;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding-top: 50px; }
+  }
+
+  .eyebrow-ticket {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    border: 1px dashed var(--night);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--night);
+    margin-bottom: 22px;
+  }
+
+  .eyebrow-ticket .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px rgba(46,204,113,0.25);
+  }
+
+  .hero h1 {
+    font-size: clamp(2.4rem, 5.2vw, 4.2rem);
+    line-height: 1.02;
+    color: var(--night);
+  }
+
+  .hero h1 span {
+    color: var(--orange);
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .hero p.lede {
+    margin-top: 22px;
+    font-size: 1.15rem;
+    color: rgba(27,27,27,0.75);
+    max-width: 480px;
+    line-height: 1.6;
+  }
+
+  .hero-ctas {
+    margin-top: 34px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 15px 28px;
+    border-radius: 100px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--orange);
+    color: white;
+    box-shadow: 4px 4px 0 var(--night);
+  }
+
+  .btn-primary:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--night); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--night);
+    border: 2px solid var(--night);
+  }
+
+  .btn-secondary:hover { background: var(--night); color: white; }
+
+  /* ---------- HERO VISUAL : dispatch ticket ---------- */
+  .ticket {
+    background: white;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 24px 60px -20px rgba(20,33,61,0.35);
+    position: relative;
+    transform: rotate(2deg);
+    border: 1px solid var(--line);
+  }
+
+  .ticket::before, .ticket::after {
+    content: "";
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    background: var(--sand);
+    border-radius: 50%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .ticket::before { left: -13px; }
+  .ticket::after { right: -13px; }
+
+  .ticket-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    color: rgba(27,27,27,0.55);
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--line);
+    margin-bottom: 16px;
+  }
+
+  .ticket-route {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+
+  .stop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    padding: 8px 0;
+  }
+
+  .stop .pin {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--night);
+    flex-shrink: 0;
+    z-index: 2;
+  }
+
+  .stop.active .pin {
+    background: var(--orange);
+    box-shadow: 0 0 0 5px rgba(255,107,53,0.2);
+  }
+
+  .stop-line {
+    position: absolute;
+    left: 5.5px;
+    top: 20px;
+    width: 2px;
+    height: calc(100% - 4px);
+    background: repeating-linear-gradient(to bottom, var(--line) 0 4px, transparent 4px 8px);
+  }
+
+  .stop strong { font-size: 0.92rem; }
+  .stop span { display: block; font-size: 0.78rem; color: rgba(27,27,27,0.5); }
+
+  .ticket-price {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--sand);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+
+  .ticket-price .amount {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--night);
+  }
+
+  .ticket-price .eta {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--green);
+    background: rgba(46,204,113,0.12);
+    padding: 5px 10px;
+    border-radius: 100px;
+  }
+
+  .moto-emoji {
+    position: absolute;
+    font-size: 2rem;
+    top: -18px;
+    right: 30px;
+    animation: bob 2.4s ease-in-out infinite;
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-4deg); }
+    50% { transform: translateY(-8px) rotate(2deg); }
+  }
+
+  /* ---------- SECTION: description ---------- */
+  section { padding: 90px 6%; }
+
+  .section-head {
+    max-width: 620px;
+    margin: 0 auto 56px;
+    text-align: center;
+  }
+
+  .section-head .kicker {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .section-head h2 {
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+    color: var(--night);
+    margin-bottom: 14px;
+  }
+
+  .section-head p {
+    color: rgba(27,27,27,0.65);
+    font-size: 1.05rem;
+    line-height: 1.6;
+  }
+
+  /* Journey / how it works — the route runs through the whole section */
+  .journey {
+    max-width: 900px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .journey-track {
+    position: absolute;
+    left: 27px;
+    top: 30px;
+    bottom: 30px;
+    width: 3px;
+    background: repeating-linear-gradient(to bottom, var(--orange-soft) 0 8px, transparent 8px 16px);
+  }
+
+  @media (max-width: 700px) {
+    .journey-track { left: 27px; }
+  }
+
+  .journey-step {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 24px;
+    padding-bottom: 48px;
+    position: relative;
+  }
+
+  .journey-step:last-child { padding-bottom: 0; }
+
+  .step-marker {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: white;
+    border: 3px solid var(--night);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    z-index: 2;
+    box-shadow: 4px 4px 0 rgba(20,33,61,0.15);
+  }
+
+  .journey-step:nth-child(odd) .step-marker { border-color: var(--orange); }
+
+  .step-content h3 {
+    font-size: 1.2rem;
+    color: var(--night);
+    margin-bottom: 6px;
+  }
+
+  .step-content p {
+    color: rgba(27,27,27,0.65);
+    line-height: 1.55;
+    font-size: 0.98rem;
+  }
+
+  .step-time {
+    display: inline-block;
+    margin-top: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--night);
+    background: var(--sand);
+    padding: 3px 10px;
+    border-radius: 100px;
+  }
+
+  /* ---------- STATS BAND ---------- */
+  .band {
+    background: var(--night);
+    color: white;
+    padding: 60px 6%;
+    display: flex;
+    justify-content: center;
+    gap: 60px;
+    flex-wrap: wrap;
+    text-align: center;
+  }
+
+  .band .stat .num {
+    font-family: 'Poppins', sans-serif;
+    font-weight: 900;
+    font-size: 2.4rem;
+    color: var(--orange-soft);
+  }
+
+  .band .stat .label {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.65);
+    margin-top: 4px;
+  }
+
+  /* ---------- DUAL AUDIENCE ---------- */
+  .dual {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 800px) {
+    .dual { grid-template-columns: 1fr; }
+  }
+
+  .audience-card {
+    border-radius: 22px;
+    padding: 36px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .audience-card.client {
+    background: white;
+    border: 1px solid var(--line);
+  }
+
+  .audience-card.driver {
+    background: var(--night);
+    color: white;
+  }
+
+  .audience-card .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.6;
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .audience-card h3 {
+    font-size: 1.5rem;
+    margin-bottom: 14px;
+  }
+
+  .audience-card.client h3 { color: var(--night); }
+
+  .audience-card ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 20px 0 28px;
+  }
+
+  .audience-card li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  .audience-card.client li { color: rgba(27,27,27,0.75); }
+  .audience-card.driver li { color: rgba(255,255,255,0.8); }
+
+  .check {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 900;
+    margin-top: 1px;
+  }
+
+  .client .check { background: rgba(255,107,53,0.15); color: var(--orange); }
+  .driver .check { background: rgba(255,255,255,0.15); color: var(--orange-soft); }
+
+  /* ---------- FORM ---------- */
+  .signup {
+    background: white;
+    border-radius: 28px;
+    padding: 50px;
+    max-width: 640px;
+    margin: 0 auto;
+    box-shadow: 0 30px 70px -30px rgba(20,33,61,0.25);
+    border: 1px solid var(--line);
+  }
+
+  @media (max-width: 600px) {
+    .signup { padding: 30px 22px; }
+  }
+
+  .toggle-group {
+    display: flex;
+    background: var(--sand);
+    border-radius: 100px;
+    padding: 5px;
+    margin-bottom: 30px;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 100px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: rgba(27,27,27,0.5);
+    transition: all 0.2s ease;
+  }
+
+  .toggle-btn.active {
+    background: var(--night);
+    color: white;
+  }
+
+  .field { margin-bottom: 18px; }
+
+  .field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 7px;
+    color: var(--night);
+  }
+
+  .field input, .field select {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    background: var(--sand);
+    color: var(--ink);
+  }
+
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--orange);
+    background: white;
+  }
+
+  .signup .btn-primary {
+    width: 100%;
+    justify-content: center;
+    margin-top: 8px;
+    padding: 16px;
+  }
+
+  .form-note {
+    text-align: center;
+    font-size: 0.8rem;
+    color: rgba(27,27,27,0.5);
+    margin-top: 16px;
+  }
+
+  .success-msg {
+    display: none;
+    text-align: center;
+    padding: 20px;
+  }
+
+  .success-msg .icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(46,204,113,0.15);
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    margin: 0 auto 16px;
+  }
+
+  .success-msg h3 { color: var(--night); margin-bottom: 8px; }
+  .success-msg p { color: rgba(27,27,27,0.6); font-size: 0.95rem; }
+
+  /* ---------- WHATSAPP ---------- */
+  .whatsapp-band {
+    background: linear-gradient(135deg, var(--orange) 0%, var(--orange-soft) 100%);
+    border-radius: 28px;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    flex-wrap: wrap;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .whatsapp-band::after {
+    content: "";
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    top: -100px;
+    right: -80px;
+  }
+
+  .whatsapp-text {
+    position: relative;
+    z-index: 1;
+    max-width: 460px;
+  }
+
+  .whatsapp-text .kicker-white {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.85);
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .whatsapp-text h3 {
+    color: white;
+    font-size: 1.6rem;
+    margin-bottom: 10px;
+  }
+
+  .whatsapp-text p {
+    color: rgba(255,255,255,0.9);
+    font-size: 0.98rem;
+    line-height: 1.55;
+  }
+
+  .btn-whatsapp {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--night);
+    color: white;
+    padding: 16px 30px;
+    border-radius: 100px;
+    font-weight: 700;
+    font-size: 0.98rem;
+    white-space: nowrap;
+    box-shadow: 4px 4px 0 rgba(20,33,61,0.4);
+    transition: transform 0.15s ease;
+  }
+
+  .btn-whatsapp:hover { transform: translate(-2px, -2px); }
+
+  .btn-whatsapp .wa-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  /* ---------- ADMIN ---------- */
+  #admin-panel {
+    display: none;
+    min-height: 100vh;
+    background: var(--sand);
+    padding: 40px 5%;
+  }
+
+  .admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+
+  .admin-header h2 {
+    color: var(--night);
+    font-size: 1.6rem;
+  }
+
+  .admin-header .count-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    background: var(--night);
+    color: white;
+    padding: 6px 14px;
+    border-radius: 100px;
+  }
+
+  .admin-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .admin-btn {
+    padding: 10px 18px;
+    border-radius: 100px;
+    border: 1.5px solid var(--night);
+    background: white;
+    color: var(--night);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .admin-btn.primary { background: var(--orange); border-color: var(--orange); color: white; }
+
+  .admin-table-wrap {
+    background: white;
+    border-radius: 16px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+  }
+
+  table.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .admin-table th {
+    text-align: left;
+    padding: 14px 16px;
+    background: var(--night);
+    color: white;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .admin-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .admin-table tr:last-child td { border-bottom: none; }
+
+  .role-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .role-pill.client { background: rgba(255,107,53,0.12); color: var(--orange); }
+  .role-pill.conducteur { background: rgba(20,33,61,0.1); color: var(--night); }
+
+  .admin-empty {
+    padding: 60px 20px;
+    text-align: center;
+    color: rgba(27,27,27,0.5);
+  }
+
+  .back-to-site {
+    display: inline-block;
+    margin-bottom: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--night);
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+  }
+
+  .status-pill.en_attente { background: rgba(255,180,0,0.15); color: #b57c00; }
+  .status-pill.valide { background: rgba(46,204,113,0.15); color: #1e9955; }
+
+  .row-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .row-btn {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 4px 8px;
+    border-radius: 8px;
+    color: var(--night);
+  }
+
+  .row-btn:hover { background: var(--sand); }
+  .row-btn.delete:hover { background: rgba(214,69,69,0.1); color: #d64545; }
+
+  /* ---------- FOOTER ---------- */
+  footer {
+    padding: 40px 6%;
+    text-align: center;
+    color: rgba(20,33,61,0.5);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--line);
+  }
+
+  footer .logo { justify-content: center; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div id="admin-panel">
+  <div id="admin-login" style="max-width:380px; margin:80px auto; background:white; border-radius:20px; padding:36px; border:1px solid var(--line); box-shadow: 0 24px 60px -30px rgba(20,33,61,0.3);">
+    <h2 style="color:var(--night); font-size:1.3rem; margin-bottom:8px;">Accès administrateur</h2>
+    <p style="color:rgba(27,27,27,0.6); font-size:0.9rem; margin-bottom:20px;">Entre le mot de passe pour voir les inscriptions.</p>
+    <form onsubmit="checkAdminPassword(event)">
+      <input type="password" id="admin-password-input" placeholder="Mot de passe" style="width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid var(--line); background:var(--sand); font-family:'Inter',sans-serif; font-size:0.95rem; margin-bottom:12px;">
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Se connecter</button>
+      <p id="admin-login-error" style="color:#d64545; font-size:0.85rem; margin-top:10px; display:none;">Mot de passe incorrect.</p>
+    </form>
+  </div>
+
+  <div id="admin-content" style="display:none;">
+  <a href="#" class="back-to-site" onclick="exitAdmin()">← Retour au site</a>
+  <div class="admin-header">
+    <h2>Inscriptions Toki — Parakou</h2>
+    <span class="count-badge"><span id="admin-count">0</span> inscrits</span>
+  </div>
+  <div class="admin-actions">
+    <button class="admin-btn primary" onclick="loadRegistrations()">Actualiser</button>
+  </div>
+  <div class="toggle-group" style="max-width:420px; margin-bottom:20px;">
+    <button class="toggle-btn active" id="admin-tab-tous" onclick="switchAdminFilter('tous')">Tous</button>
+    <button class="toggle-btn" id="admin-tab-client" onclick="switchAdminFilter('client')">Clients</button>
+    <button class="toggle-btn" id="admin-tab-conducteur" onclick="switchAdminFilter('conducteur')">Conducteurs</button>
+  </div>
+  <div class="admin-table-wrap">
+    <table class="admin-table" id="admin-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Nom</th>
+          <th>Téléphone</th>
+          <th>Quartier</th>
+          <th>Rôle</th>
+          <th>Moto</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="admin-tbody"></tbody>
+    </table>
+    <div class="admin-empty" id="admin-empty" style="display:none;">Aucune inscription pour le moment.</div>
+  </div>
+
+  <div class="admin-header" style="margin-top:40px;">
+    <h2>Courses en direct</h2>
+    <span class="count-badge"><span id="rides-count">0</span> courses</span>
+  </div>
+  <div class="admin-actions">
+    <button class="admin-btn primary" onclick="createTestRide()">+ Créer une course de test</button>
+    <button class="admin-btn" onclick="loadRides()">Actualiser</button>
+  </div>
+  <div class="admin-table-wrap">
+    <table class="admin-table" id="rides-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Trajet</th>
+          <th>Client</th>
+          <th>Statut</th>
+          <th>Conducteur assigné</th>
+          <th>Notifier</th>
+        </tr>
+      </thead>
+      <tbody id="rides-tbody"></tbody>
+    </table>
+    <div class="admin-empty" id="rides-empty" style="display:none;">Aucune course pour le moment.</div>
+  </div>
+  </div>
+</div>
+
+<div id="public-site">
+<nav>
+  <div class="logo">
+    <div class="logo-mark">T</div>
+    Toki
+  </div>
+  <div class="nav-links">
+    <a href="#comment-ca-marche">Comment ça marche</a>
+    <a href="#conducteurs">Devenir conducteur</a>
+    <a href="commander.html">Commander</a>
+    <a href="suivi.html">Suivre ma commande</a>
+    <a href="#inscription">Rejoindre</a>
+  </div>
+  <a href="#inscription" class="nav-cta">S'inscrire</a>
+</nav>
+
+<section class="hero">
+  <div>
+    <div class="eyebrow-ticket"><span class="dot"></span> Bientôt à Parakou</div>
+    <h1>Ta commande arrive <span>plus vite</span> qu'un appel téléphonique.</h1>
+    <p class="lede">Toki connecte ton quartier aux conducteurs de moto les plus proches. Repas, colis ou courses — commande, suis le trajet en direct, paie par mobile money.</p>
+    <div class="hero-ctas">
+      <a href="commander.html" class="btn btn-primary">Commander maintenant</a>
+      <a href="#inscription" class="btn btn-secondary">Rejoindre la liste d'attente</a>
+    </div>
+  </div>
+
+  <div>
+    <div class="ticket">
+      <div class="moto-emoji">🏍️</div>
+      <div class="ticket-row">
+        <span>COMMANDE #0417</span>
+        <span>EN COURS</span>
+      </div>
+      <div class="ticket-route">
+        <div class="stop active">
+          <div class="stop-line"></div>
+          <div class="pin"></div>
+          <div><strong>Grand Marché de Parakou</strong><span>Prise en charge — 14:02</span></div>
+        </div>
+        <div class="stop">
+          <div class="pin"></div>
+          <div><strong>Quartier Zongo</strong><span>Livraison estimée — 14:19</span></div>
+        </div>
+      </div>
+      <div class="ticket-price">
+        <div>
+          <div style="font-size:0.72rem; color:rgba(27,27,27,0.5); margin-bottom:2px;">TOTAL COURSE</div>
+          <div class="amount">700 FCFA</div>
+        </div>
+        <div class="eta">17 min</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="comment-ca-marche">
+  <div class="section-head">
+    <span class="kicker">Comment ça marche</span>
+    <h2>Un trajet, quatre étapes</h2>
+    <p>De la commande à la livraison, tout se passe dans l'application — sans appel, sans attente au bord de la route.</p>
+  </div>
+
+  <div class="journey">
+    <div class="journey-track"></div>
+
+    <div class="journey-step">
+      <div class="step-marker">📍</div>
+      <div class="step-content">
+        <h3>Tu commandes</h3>
+        <p>Choisis un point de départ et d'arrivée, ou sélectionne un commerçant partenaire. Le prix s'affiche avant de confirmer.</p>
+        <span class="step-time">Étape 1 — 20 sec</span>
+      </div>
+    </div>
+
+    <div class="journey-step">
+      <div class="step-marker">🏍️</div>
+      <div class="step-content">
+        <h3>Un conducteur proche accepte</h3>
+        <p>Toki assigne la course au conducteur disponible le plus proche de toi, avec sa photo, sa plaque et sa note.</p>
+        <span class="step-time">Étape 2 — 1 à 3 min</span>
+      </div>
+    </div>
+
+    <div class="journey-step">
+      <div class="step-marker">🛰️</div>
+      <div class="step-content">
+        <h3>Tu suis le trajet en direct</h3>
+        <p>Position du conducteur en temps réel, heure d'arrivée estimée, et un numéro pour l'appeler en cas de besoin.</p>
+        <span class="step-time">Étape 3 — pendant la course</span>
+      </div>
+    </div>
+
+    <div class="journey-step">
+      <div class="step-marker">✅</div>
+      <div class="step-content">
+        <h3>Paiement et note</h3>
+        <p>Le paiement mobile money est débité automatiquement à la livraison. Tu notes le conducteur en un tap.</p>
+        <span class="step-time">Étape 4 — à l'arrivée</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="band">
+  <div class="stat">
+    <div class="num">10-20%</div>
+    <div class="label">de commission par course</div>
+  </div>
+  <div class="stat">
+    <div class="num">100%</div>
+    <div class="label">paiement mobile money</div>
+  </div>
+  <div class="stat">
+    <div class="num">1</div>
+    <div class="label">quartier pilote pour commencer</div>
+  </div>
+</div>
+
+<section id="conducteurs">
+  <div class="section-head">
+    <span class="kicker">Deux publics, une app</span>
+    <h2>Fait pour les clients et pour les conducteurs</h2>
+  </div>
+
+  <div class="dual">
+    <div class="audience-card client">
+      <span class="tag">Pour les clients</span>
+      <h3>Commande sans stress</h3>
+      <ul>
+        <li><span class="check">✓</span> Prix fixe affiché avant de commander</li>
+        <li><span class="check">✓</span> Suivi en direct du conducteur</li>
+        <li><span class="check">✓</span> Paiement mobile money, sans espèces</li>
+        <li><span class="check">✓</span> Historique de toutes tes courses</li>
+      </ul>
+      <a href="#inscription" class="btn btn-secondary" onclick="selectRole('client')">Je veux commander</a>
+    </div>
+
+    <div class="audience-card driver">
+      <span class="tag">Pour les conducteurs</span>
+      <h3>Plus de courses, zéro attente</h3>
+      <ul>
+        <li><span class="check">✓</span> Reçois des courses près de toi automatiquement</li>
+        <li><span class="check">✓</span> Paiement versé chaque semaine</li>
+        <li><span class="check">✓</span> Pas de frais d'inscription au départ</li>
+        <li><span class="check">✓</span> Horaires libres, tu choisis tes courses</li>
+      </ul>
+      <a href="#inscription" class="btn btn-primary" onclick="selectRole('conducteur')">Je veux conduire</a>
+    </div>
+  </div>
+</section>
+
+<section id="inscription">
+  <div class="section-head">
+    <span class="kicker">Rejoindre Toki</span>
+    <h2>Sois parmi les premiers</h2>
+    <p>Toki se lance bientôt dans un premier quartier pilote. Inscris-toi pour être averti dès l'ouverture.</p>
+    <div id="signup-counter" style="margin-top:16px; font-family:'Space Mono',monospace; font-size:0.85rem; color:var(--night); display:none;">
+      <strong id="counter-number">0</strong> personnes déjà inscrites
+    </div>
+  </div>
+
+  <div class="signup">
+    <div class="toggle-group">
+      <button class="toggle-btn active" id="tab-client" onclick="switchTab('client')">Je suis client</button>
+      <button class="toggle-btn" id="tab-conducteur" onclick="switchTab('conducteur')">Je suis conducteur</button>
+    </div>
+
+    <form id="signup-form" onsubmit="handleSubmit(event)">
+      <div class="field">
+        <label for="name">Nom complet</label>
+        <input type="text" id="name" placeholder="Ex : Aïcha Dossou" required>
+      </div>
+      <div class="field">
+        <label for="phone">Numéro de téléphone (mobile money)</label>
+        <input type="tel" id="phone" placeholder="Ex : 97 00 00 00" required>
+      </div>
+      <div class="field">
+        <label for="area">Quartier / zone</label>
+        <input type="text" id="area" placeholder="Ex : Zongo, Parakou" required>
+      </div>
+      <div class="field" id="moto-field" style="display:none;">
+        <label for="moto">As-tu déjà une moto ?</label>
+        <select id="moto">
+          <option value="oui">Oui, j'ai ma propre moto</option>
+          <option value="non">Non, pas encore</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" id="submit-btn">Rejoindre la liste d'attente</button>
+      <p class="form-note" id="form-note">Aucun paiement requis maintenant. On te contacte au lancement.</p>
+    </form>
+
+    <div class="success-msg" id="success-msg">
+      <div class="icon">✓</div>
+      <h3>Tu es sur la liste !</h3>
+      <p>Merci <span id="success-name"></span> — on te contacte au <span id="success-phone"></span> dès l'ouverture à <span id="success-area"></span>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="whatsapp">
+  <div class="whatsapp-band">
+    <div class="whatsapp-text">
+      <span class="kicker-white">Une question ?</span>
+      <h3>Écris-nous directement sur WhatsApp</h3>
+      <p>Pas envie de remplir un formulaire ? Envoie-nous un message pour t'inscrire, poser une question ou proposer ton quartier pour le prochain lancement.</p>
+    </div>
+    <a href="https://wa.me/2290198246259?text=Bonjour%2C%20je%20m%27int%C3%A9resse%20%C3%A0%20Toki%20%C3%A0%20Parakou" target="_blank" rel="noopener" class="btn-whatsapp">
+      <svg class="wa-icon" viewBox="0 0 32 32" fill="currentColor"><path d="M16.004 3C9.376 3 4 8.373 4 15c0 2.28.63 4.412 1.723 6.234L4 29l7.94-1.688A11.9 11.9 0 0 0 16.004 27C22.63 27 28 21.627 28 15S22.63 3 16.004 3Zm0 21.75a9.7 9.7 0 0 1-4.95-1.354l-.355-.21-4.71 1.002 1.014-4.59-.232-.373A9.68 9.68 0 0 1 5.25 15c0-5.938 4.816-10.75 10.754-10.75S26.75 9.062 26.75 15 21.94 24.75 16.004 24.75Zm5.34-7.5c-.29-.146-1.72-.85-1.987-.947-.267-.097-.462-.146-.657.146-.194.292-.752.947-.922 1.14-.17.196-.34.22-.63.073-.29-.146-1.224-.451-2.332-1.437-.862-.768-1.444-1.717-1.613-2.008-.17-.292-.018-.45.128-.596.13-.13.29-.34.436-.51.146-.17.194-.292.29-.487.097-.196.049-.365-.024-.51-.073-.146-.657-1.582-.9-2.167-.237-.568-.478-.491-.657-.5l-.56-.01c-.194 0-.51.073-.777.365s-1.02.997-1.02 2.43 1.045 2.82 1.19 3.015c.146.196 2.057 3.14 4.985 4.404.697.301 1.24.48 1.664.615.699.222 1.335.19 1.838.115.561-.084 1.72-.703 1.963-1.382.243-.68.243-1.262.17-1.383-.073-.122-.267-.196-.559-.34Z"/></svg>
+      Contacter Toki
+    </a>
+  </div>
+</section>
+
+<footer>
+  <div class="logo"><div class="logo-mark">T</div>Toki</div>
+  <p>Toki — la livraison locale par motos-taxis. En préparation à Parakou, Bénin.</p>
+</footer>
+</div>
+
+<script>
+  // ⚠️ Remplace ces deux valeurs par celles de ton projet Supabase
+  // (Project Settings → API dans ton tableau de bord Supabase)
+  const SUPABASE_URL = 'https://ulstgnwtkrdwedmznzij.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_ympiDtoBFYbifLmAEfmMwA_5PHM82Oq';
+
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' +
+           d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  let adminFilter = 'tous';
+
+  function switchAdminFilter(filter) {
+    adminFilter = filter;
+    document.getElementById('admin-tab-tous').classList.toggle('active', filter === 'tous');
+    document.getElementById('admin-tab-client').classList.toggle('active', filter === 'client');
+    document.getElementById('admin-tab-conducteur').classList.toggle('active', filter === 'conducteur');
+    loadRegistrations();
+  }
+
+  async function loadRegistrations() {
+    const tbody = document.getElementById('admin-tbody');
+    const emptyEl = document.getElementById('admin-empty');
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:rgba(27,27,27,0.5);">Chargement...</td></tr>';
+    emptyEl.style.display = 'none';
+
+    try {
+      let query = supabaseClient
+        .from('registrations')
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false });
+
+      if (adminFilter !== 'tous') query = query.eq('role', adminFilter);
+
+      const { data, error, count } = await query;
+      if (error) throw error;
+
+      document.getElementById('admin-count').textContent = count ?? data.length;
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      tbody.innerHTML = data.map(e => {
+        const status = e.status || 'en_attente';
+        return `
+        <tr>
+          <td>${formatDate(e.created_at)}</td>
+          <td>${e.name || '—'}</td>
+          <td>${e.phone || '—'}</td>
+          <td>${e.area || '—'}</td>
+          <td><span class="role-pill ${e.role}">${e.role === 'conducteur' ? 'Conducteur' : 'Client'}</span></td>
+          <td>${e.moto ? (e.moto === 'oui' ? 'A une moto' : 'Pas de moto') : '—'}</td>
+          <td><button class="status-pill ${status}" onclick="toggleStatus('${e.id}', '${status}')">${status === 'valide' ? 'Validé' : 'En attente'}</button></td>
+          <td>
+            <div class="row-actions">
+              <button class="row-btn delete" onclick="deleteRegistration('${e.id}')">Supprimer</button>
+            </div>
+          </td>
+        </tr>
+      `;
+      }).join('');
+    } catch (err) {
+      console.error('Erreur de chargement des inscriptions:', err);
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#d64545;">Erreur de chargement. Réessaie.</td></tr>';
+    }
+  }
+
+  async function toggleStatus(id, currentStatus) {
+    const newStatus = currentStatus === 'valide' ? 'en_attente' : 'valide';
+    try {
+      const { error } = await supabaseClient
+        .from('registrations')
+        .update({ status: newStatus })
+        .eq('id', id);
+      if (error) throw error;
+      loadRegistrations();
+    } catch (err) {
+      console.error('Erreur de mise à jour du statut:', err);
+      alert("Impossible de mettre à jour le statut. Réessaie.");
+    }
+  }
+
+  async function deleteRegistration(id) {
+    if (!confirm('Supprimer cette inscription ? Cette action est définitive.')) return;
+    try {
+      const { error } = await supabaseClient
+        .from('registrations')
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+      loadRegistrations();
+    } catch (err) {
+      console.error('Erreur de suppression:', err);
+      alert("Impossible de supprimer l'inscription. Réessaie.");
+    }
+  }
+
+  // Change ce mot de passe avant de partager le lien admin.
+  const ADMIN_PASSWORD = 'toki2026';
+
+  function checkAdminPassword(e) {
+    e.preventDefault();
+    const input = document.getElementById('admin-password-input').value;
+    const errorEl = document.getElementById('admin-login-error');
+    if (input === ADMIN_PASSWORD) {
+      document.getElementById('admin-login').style.display = 'none';
+      document.getElementById('admin-content').style.display = 'block';
+      loadRegistrations();
+      loadRides();
+    } else {
+      errorEl.style.display = 'block';
+    }
+  }
+
+  function generateRideCode() {
+    return 'TK' + Math.floor(1000 + Math.random() * 9000);
+  }
+
+  async function createTestRide() {
+    const code = generateRideCode();
+    try {
+      const { error } = await supabaseClient
+        .from('rides')
+        .insert([{
+          code,
+          pickup_area: 'Grand Marché de Parakou',
+          dropoff_area: 'Quartier Zongo',
+          status: 'en_attente'
+        }]);
+      if (error) throw error;
+      loadRides();
+    } catch (err) {
+      console.error('Erreur de création de course:', err);
+      alert("Impossible de créer la course. Vérifie que le script SQL des courses a bien été exécuté.");
+    }
+  }
+
+  async function loadRides() {
+    const tbody = document.getElementById('rides-tbody');
+    const emptyEl = document.getElementById('rides-empty');
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:rgba(27,27,27,0.5);">Chargement...</td></tr>';
+    emptyEl.style.display = 'none';
+
+    try {
+      const [ridesRes, driversRes] = await Promise.all([
+        supabaseClient.from('rides').select('*', { count: 'exact' }).order('created_at', { ascending: false }),
+        supabaseClient.from('registrations').select('name, phone').eq('role', 'conducteur')
+      ]);
+
+      if (ridesRes.error) throw ridesRes.error;
+
+      const data = ridesRes.data;
+      const drivers = driversRes.data || [];
+      document.getElementById('rides-count').textContent = ridesRes.count ?? data.length;
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      const baseUrl = window.location.origin + window.location.pathname.replace('index.html', '');
+
+      const driverOptions = drivers.map(d =>
+        `<option value="${d.name}|${d.phone}">${d.name} (${d.phone})</option>`
+      ).join('');
+
+      tbody.innerHTML = data.map(r => {
+        const clientLink = `${baseUrl}suivi.html?code=${r.code}`;
+        const driverLink = `${baseUrl}conducteur-position.html?code=${r.code}`;
+        const assignedLabel = r.driver_name ? `${r.driver_name}` : '';
+
+        return `
+        <tr>
+          <td><strong>${r.code}</strong></td>
+          <td>${r.pickup_area} → ${r.dropoff_area}</td>
+          <td>${r.client_name || '—'}${r.client_phone ? '<br><span style="font-size:0.78rem; color:rgba(27,27,27,0.5);">' + r.client_phone + '</span>' : ''}</td>
+          <td><span class="status-pill ${r.status}">${r.status === 'en_attente' ? 'En attente' : r.status === 'en_cours' ? 'En cours' : 'Livrée'}</span></td>
+          <td>
+            <select onchange="assignDriver('${r.id}', this.value)" style="padding:6px 10px; border-radius:8px; border:1px solid var(--line); font-size:0.82rem; max-width:170px;">
+              <option value="">${assignedLabel || '— Choisir —'}</option>
+              ${driverOptions}
+            </select>
+          </td>
+          <td>
+            <div class="row-actions">
+              ${r.client_phone ? `<button class="row-btn" onclick="notifyWhatsApp('${r.client_phone}', '${clientLink}', 'client')">Client</button>` : ''}
+              ${r.driver_phone ? `<button class="row-btn" onclick="notifyWhatsApp('${r.driver_phone}', '${driverLink}', 'conducteur')">Conducteur</button>` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+      }).join('');
+    } catch (err) {
+      console.error('Erreur de chargement des courses:', err);
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#d64545;">Erreur — vérifie que la table "rides" existe.</td></tr>';
+    }
+  }
+
+  async function assignDriver(rideId, value) {
+    if (!value) return;
+    const [name, phone] = value.split('|');
+    try {
+      const { error } = await supabaseClient
+        .from('rides')
+        .update({ driver_name: name, driver_phone: phone })
+        .eq('id', rideId);
+      if (error) throw error;
+      loadRides();
+    } catch (err) {
+      console.error('Erreur d\'assignation:', err);
+      alert("Impossible d'assigner ce conducteur. Réessaie.");
+    }
+  }
+
+  function notifyWhatsApp(phone, link, type) {
+    const digits = phone.replace(/\D/g, '');
+    const phoneIntl = digits.startsWith('229') ? digits : '229' + digits;
+    const message = type === 'client'
+      ? `Bonjour, ta course Toki est en cours de préparation. Suis ton conducteur ici : ${link}`
+      : `Bonjour, une nouvelle course Toki t'attend. Partage ta position ici : ${link}`;
+    window.open(`https://wa.me/${phoneIntl}?text=${encodeURIComponent(message)}`, '_blank');
+  }
+
+  function copyLink(url) {
+    navigator.clipboard.writeText(url).then(() => {
+      alert('Lien copié : ' + url);
+    }).catch(() => {
+      prompt('Copie ce lien manuellement :', url);
+    });
+  }
+
+  function enterAdmin() {
+    document.getElementById('public-site').style.display = 'none';
+    document.getElementById('admin-panel').style.display = 'block';
+    document.getElementById('admin-login').style.display = 'block';
+    document.getElementById('admin-content').style.display = 'none';
+  }
+
+  function exitAdmin() {
+    location.hash = '';
+    document.getElementById('admin-panel').style.display = 'none';
+    document.getElementById('public-site').style.display = 'block';
+  }
+
+  if (location.hash === '#admin') {
+    enterAdmin();
+  }
+
+  let currentTab = 'client';
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById('tab-client').classList.toggle('active', tab === 'client');
+    document.getElementById('tab-conducteur').classList.toggle('active', tab === 'conducteur');
+    document.getElementById('moto-field').style.display = tab === 'conducteur' ? 'block' : 'none';
+  }
+
+  function selectRole(role) {
+    switchTab(role === 'conducteur' ? 'conducteur' : 'client');
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const area = document.getElementById('area').value.trim();
+    const role = currentTab;
+    const moto = role === 'conducteur' ? document.getElementById('moto').value : null;
+
+    const btn = document.getElementById('submit-btn');
+    const note = document.getElementById('form-note');
+    btn.disabled = true;
+    btn.textContent = 'Enregistrement...';
+
+    try {
+      const { error } = await supabaseClient
+        .from('registrations')
+        .insert([{ name, phone, area, role, moto }]);
+
+      if (error) throw error;
+
+      document.getElementById('success-name').textContent = name;
+      document.getElementById('success-phone').textContent = phone;
+      document.getElementById('success-area').textContent = area;
+
+      document.getElementById('signup-form').style.display = 'none';
+      document.getElementById('success-msg').style.display = 'block';
+
+      refreshCounter();
+    } catch (err) {
+      console.error('Erreur d\'inscription:', err);
+      note.textContent = "Une erreur est survenue. Réessaie, ou contacte-nous sur WhatsApp.";
+      note.style.color = '#d64545';
+      btn.disabled = false;
+      btn.textContent = "Rejoindre la liste d'attente";
+    }
+  }
+
+  async function refreshCounter() {
+    try {
+      const { count, error } = await supabaseClient
+        .from('registrations')
+        .select('*', { count: 'exact', head: true });
+
+      if (error) throw error;
+
+      const counterEl = document.getElementById('signup-counter');
+      document.getElementById('counter-number').textContent = count ?? 0;
+      if (count > 0) counterEl.style.display = 'block';
+    } catch (err) {
+      console.error('Erreur de comptage:', err);
+    }
+  }
+
+  refreshCounter();
+</script>
+
+</body>
+</html>
+

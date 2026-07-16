@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toki — Commander une livraison</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --orange: #FF6B35; --orange-soft: #FF8F65; --night: #14213D;
+    --sand: #FFF4E8; --ink: #1B1B1B; --green: #2ECC71; --line: rgba(20,33,61,0.12);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--sand); color: var(--ink); font-family:'Inter',sans-serif; min-height:100vh; }
+  .top-bar { padding: 18px 6%; display:flex; align-items:center; gap:12px; background: var(--night); }
+  .logo-mark { width:34px; height:34px; background:var(--orange); border-radius:10px; display:flex; align-items:center; justify-content:center; color:white; font-family:'Poppins',sans-serif; font-weight:900; transform:skewX(-6deg); }
+  .top-bar span { color:white; font-family:'Poppins',sans-serif; font-weight:800; font-size:1.2rem; }
+  .wrap { max-width: 480px; margin: 30px auto; padding: 0 20px; }
+  .card { background:white; border-radius:22px; padding:32px; box-shadow:0 24px 60px -30px rgba(20,33,61,0.3); border:1px solid var(--line); }
+  h1 { font-family:'Poppins',sans-serif; font-weight:800; color:var(--night); font-size:1.4rem; margin-bottom:6px; }
+  p.sub { color: rgba(27,27,27,0.6); font-size:0.92rem; margin-bottom:22px; line-height:1.5; }
+  label { display:block; font-size:0.85rem; font-weight:600; color:var(--night); margin-bottom:7px; }
+  .field { margin-bottom:16px; }
+  input { width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid var(--line); background:var(--sand); font-size:0.95rem; font-family:'Inter',sans-serif; }
+  input:focus { outline:none; border-color:var(--orange); background:white; }
+  button { width:100%; padding:15px; border-radius:100px; border:none; background:var(--orange); color:white; font-weight:700; font-size:0.95rem; cursor:pointer; }
+  button:disabled { opacity:0.6; cursor:not-allowed; }
+  .error-msg { color:#d64545; font-size:0.85rem; margin-top:10px; display:none; }
+
+  #success-view { display:none; text-align:center; }
+  #success-view .icon { width:56px; height:56px; border-radius:50%; background:rgba(46,204,113,0.15); color:var(--green); display:flex; align-items:center; justify-content:center; font-size:1.6rem; margin:0 auto 16px; }
+  .code-display { font-family:'Space Mono',monospace; font-size:1.8rem; font-weight:700; color:var(--night); background:var(--sand); border-radius:14px; padding:16px; margin:18px 0; letter-spacing:0.05em; }
+  .success-note { color:rgba(27,27,27,0.6); font-size:0.9rem; margin-bottom:20px; line-height:1.5; }
+  .btn-secondary { display:block; background:transparent; border:2px solid var(--night); color:var(--night); margin-top:12px; text-decoration:none; padding:13px; border-radius:100px; font-weight:700; font-size:0.9rem; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="logo-mark">T</div>
+  <span>Toki</span>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <div id="order-view">
+      <h1>Commander une livraison</h1>
+      <p class="sub">Indique ton point de départ et d'arrivée. Tu recevras un code pour suivre ton conducteur en direct.</p>
+
+      <form id="order-form" onsubmit="submitOrder(event)">
+        <div class="field">
+          <label for="name">Ton nom</label>
+          <input type="text" id="name" placeholder="Ex : Aïcha Dossou" required>
+        </div>
+        <div class="field">
+          <label for="phone">Ton téléphone</label>
+          <input type="tel" id="phone" placeholder="Ex : 97 00 00 00" required>
+        </div>
+        <div class="field">
+          <label for="pickup">Point de départ</label>
+          <input type="text" id="pickup" placeholder="Ex : Grand Marché de Parakou" required>
+        </div>
+        <div class="field">
+          <label for="dropoff">Point d'arrivée</label>
+          <input type="text" id="dropoff" placeholder="Ex : Quartier Zongo" required>
+        </div>
+        <button type="submit" id="submit-btn">Commander</button>
+        <p class="error-msg" id="order-error"></p>
+      </form>
+    </div>
+
+    <div id="success-view">
+      <div class="icon">✓</div>
+      <h1>Commande créée !</h1>
+      <p class="success-note">Voici ton code de suivi. Garde-le pour suivre ta course, et transmets-le au conducteur qui viendra te chercher.</p>
+      <div class="code-display" id="order-code"></div>
+      <a href="#" id="track-link" class="btn-secondary" style="background:var(--orange); border-color:var(--orange); color:white;">Suivre ma course maintenant</a>
+      <a href="index.html" class="btn-secondary">Retour à l'accueil</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://ulstgnwtkrdwedmznzij.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_ympiDtoBFYbifLmAEfmMwA_5PHM82Oq';
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  function generateRideCode() {
+    return 'TK' + Math.floor(1000 + Math.random() * 9000);
+  }
+
+  async function submitOrder(e) {
+    e.preventDefault();
+    const name = document.getElementById('name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const pickup = document.getElementById('pickup').value.trim();
+    const dropoff = document.getElementById('dropoff').value.trim();
+    const btn = document.getElementById('submit-btn');
+    const errorEl = document.getElementById('order-error');
+
+    btn.disabled = true;
+    btn.textContent = 'Création...';
+    errorEl.style.display = 'none';
+
+    const code = generateRideCode();
+
+    try {
+      const { error } = await supabaseClient
+        .from('rides')
+        .insert([{
+          code,
+          client_name: name,
+          client_phone: phone,
+          pickup_area: pickup,
+          dropoff_area: dropoff,
+          status: 'en_attente'
+        }]);
+
+      if (error) throw error;
+
+      document.getElementById('order-view').style.display = 'none';
+      document.getElementById('success-view').style.display = 'block';
+      document.getElementById('order-code').textContent = code;
+      document.getElementById('track-link').href = 'suivi.html?code=' + code;
+    } catch (err) {
+      console.error('Erreur de commande:', err);
+      errorEl.textContent = "Une erreur est survenue. Réessaie.";
+      errorEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Commander';
+    }
+  }
+</script>
+</body>
+</html>
